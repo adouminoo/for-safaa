@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>For Safaa ❤️</title>
+<meta name="description" content="A little corner of the internet made just for Safaa, by Adam." />
+
+<!-- Google Fonts: Caveat (handwritten display) + Quicksand (soft rounded body) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Ambient background layers: moving gradient + canvas for floating hearts/sparkles -->
+  <div class="bg-gradient" aria-hidden="true"></div>
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
+
+  <!-- Custom cursor (desktop only, progressively enhanced via JS) -->
+  <div class="custom-cursor" id="customCursor" aria-hidden="true">
+    <span class="cursor-heart">♡</span>
+  </div>
+
+  <!-- Toast notification container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Skip link for accessibility -->
+  <a class="skip-link" href="#quiz-section">Skip to quiz</a>
+
+  <!-- ============ HERO SECTION ============ -->
+  <header class="hero" id="hero">
+    <div class="hero-sparkles" aria-hidden="true"></div>
+    <div class="hero-content">
+      <p class="hero-eyebrow">a tiny website, just for you</p>
+      <h1 class="hero-title">For Safaa <span class="heart-pulse">❤️</span></h1>
+      <p class="hero-subtitle">A little corner of the internet made just for you, by Adam.</p>
+      <button class="btn btn-primary btn-start" id="startQuizBtn">
+        <span>Start the Quiz</span>
+        <span class="btn-icon">✨</span>
+      </button>
+    </div>
+    <button class="scroll-hint" id="scrollHint" aria-label="Scroll down">
+      <span class="scroll-hint-arrow">⌄</span>
+    </button>
+  </header>
+
+  <!-- ============ LOVE QUIZ SECTION ============ -->
+  <section class="quiz-section" id="quiz-section">
+    <div class="section-inner">
+
+      <div class="quiz-intro reveal" id="quizIntro">
+        <h2 class="section-title">The Love Quiz</h2>
+        <p class="section-subtitle">Fair warning: every answer is correct. (You can't lose. You already won, just by being you.)</p>
+        <button class="btn btn-primary" id="beginQuizBtn">Begin <span class="btn-icon">💗</span></button>
+      </div>
+
+      <!-- Progress: stitched-heart trail (signature element) -->
+      <div class="quiz-wrap" id="quizWrap" hidden>
+        <div class="heart-trail" id="heartTrail" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+          <!-- hearts injected by JS -->
+        </div>
+
+        <div class="quiz-card-stage" id="quizCardStage">
+          <!-- quiz cards injected by JS -->
+        </div>
+      </div>
+
+      <!-- Final result card -->
+      <div class="result-card glass-card" id="resultCard" hidden>
+        <div class="result-confetti-burst" aria-hidden="true"></div>
+        <p class="result-emoji">💗</p>
+        <h2 class="result-title">Quiz complete</h2>
+        <p class="result-score">Final score: <span class="score-number">1,000,000</span> / 10</p>
+        <p class="result-text">Result: Safaa is officially Adam's favorite person in the universe.</p>
+        <button class="btn btn-primary" id="unlockReasonsBtn">Unlock Reasons I Love You</button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ REASONS I LOVE YOU SECTION ============ -->
+  <section class="reasons-section" id="reasons-section">
+    <div class="section-inner">
+      <h2 class="section-title reveal">20 Reasons I Love You</h2>
+      <p class="section-subtitle reveal">Tap a card. Flip it. Read it slow.</p>
+      <div class="reasons-grid" id="reasonsGrid">
+        <!-- 20 cards injected by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL ROMANTIC SECTION ============ -->
+  <section class="finale-section" id="finale-section">
+    <div class="finale-stars" id="finaleStars" aria-hidden="true"></div>
+    <div class="finale-content reveal">
+      <p class="finale-text">Thank you for being my favorite person, Safaa.</p>
+      <p class="finale-subtext">Made with love by Adam.</p>
+
+      <!-- Tiny hidden easter egg heart, blended into the starfield -->
+      <button class="secret-heart" id="secretHeart" aria-label="A small secret">♡</button>
+
+      <button class="btn btn-glow" id="backToTopBtn">Back to the top ↑</button>
+    </div>
+  </section>
+
+  <!-- ============ SECRET MODAL ============ -->
+  <div class="modal-overlay" id="secretModalOverlay" hidden>
+    <div class="modal glass-card" id="secretModal" role="dialog" aria-modal="true" aria-labelledby="secretModalTitle">
+      <button class="modal-close" id="secretModalClose" aria-label="Close">✕</button>
+      <div class="modal-sparkles" aria-hidden="true"></div>
+      <p class="modal-emoji">💌</p>
+      <h3 id="secretModalTitle" class="modal-title">You found it.</h3>
+      <p class="modal-text">If you found this, you officially explored my heart better than anyone else ❤️</p>
+      <p class="modal-text">This was my little secret for you, Safaa.<br>And honestly, it makes sense that you found it…<br>because somehow, you always find your way into my heart.</p>
+    </div>
+  </div>
+
+  <!-- ============ REASON DETAIL MODAL (mobile-friendly flip alternative) ============ -->
+  <div class="modal-overlay" id="reasonModalOverlay" hidden>
+    <div class="modal glass-card reason-modal" id="reasonModal" role="dialog" aria-modal="true" aria-labelledby="reasonModalTitle">
+      <button class="modal-close" id="reasonModalClose" aria-label="Close">✕</button>
+      <h3 id="reasonModalTitle" class="modal-title"></h3>
+      <p class="modal-text" id="reasonModalText"></p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
