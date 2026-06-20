@@ -732,6 +732,15 @@ body.cursor-ready .custom-cursor {
 /* ========================================================================
    MODALS
    ======================================================================== */
+
+/* Defensive: explicitly enforce hidden overlays staying hidden even if a
+   later rule with higher specificity targets .modal-overlay directly.
+   Without this, [hidden] can lose to .modal-overlay's own `display: flex`
+   in some edge cases, leaving a "closed" modal still visibly rendered. */
+.modal-overlay[hidden] {
+  display: none !important;
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -742,8 +751,12 @@ body.cursor-ready .custom-cursor {
   justify-content: center;
   z-index: 1000;
   padding: 20px;
+}
+
+.modal-overlay.is-open {
   animation: overlayIn 0.3s var(--ease-out-soft);
 }
+
 @keyframes overlayIn {
   from { opacity: 0; }
   to { opacity: 1; }

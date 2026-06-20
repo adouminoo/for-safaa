@@ -555,48 +555,144 @@
   }
 
   function openReasonModal(num, text) {
-    $("#reasonModalTitle").textContent = `Reason #${num}`;
-    $("#reasonModalText").textContent = text;
-    openModal($("#reasonModalOverlay"));
+    const titleEl = $("#reasonModalTitle");
+    const textEl = $("#reasonModalText");
+    const overlay = $("#reasonModalOverlay");
+    if (!titleEl || !textEl || !overlay) {
+      console.error("[modal] Reason modal elements missing — cannot open.", { titleEl, textEl, overlay });
+      return;
+    }
+    titleEl.textContent = `Reason #${num}`;
+    textEl.textContent = text;
+    openModal(overlay);
   }
 
   /* ----------------------------------------------------------------------
-     MODALS (generic open/close + secret modal)
+     MODALS (generic open/close, defensive against missing/null elements)
      ---------------------------------------------------------------------- */
+
+  // Registry of every overlay currently known to the modal system.
+  // Used by the global Escape failsafe so it never depends on a single
+  // closure variable that might be stale or unset.
+  const ALL_MODAL_OVERLAY_IDS = ["secretModalOverlay", "reasonModalOverlay"];
+
   function openModal(overlay) {
+    if (!overlay) {
+      console.error("[modal] openModal called with a null/undefined overlay.");
+      return;
+    }
     overlay.hidden = false;
-    requestAnimationFrame(() => overlay.querySelector(".modal-close")?.focus());
+    overlay.classList.add("is-open");
     document.body.style.overflow = "hidden";
+    document.body.classList.add("modal-open");
+
+    requestAnimationFrame(() => {
+      const closeBtn = overlay.querySelector(".modal-close");
+      if (closeBtn) {
+        closeBtn.focus();
+      } else {
+        console.warn("[modal] No .modal-close button found inside overlay:", overlay.id || overlay);
+      }
+    });
   }
+
   function closeModal(overlay) {
+    if (!overlay) {
+      console.error("[modal] closeModal called with a null/undefined overlay.");
+      return;
+    }
     overlay.hidden = true;
+    overlay.classList.remove("is-open");
+    restoreScrollIfNoModalsOpen();
+  }
+
+  // Restores page scroll only if no other modal overlay is still open,
+  // so closing one modal never re-enables scroll behind another that's
+  // still showing.
+  function restoreScrollIfNoModalsOpen() {
+    const anyOpen = ALL_MODAL_OVERLAY_IDS.some((id) => {
+      const el = document.getElementById(id);
+      return el && !el.hidden;
+    });
+    if (!anyOpen) {
+      document.body.style.overflow = "";
+      document.body.classList.remove("modal-open");
+    }
+  }
+
+  // Failsafe: force-close every known modal overlay and fully restore
+  // the page, regardless of internal state. Safe to call any time.
+  function forceCloseAllModals() {
+    let closedAny = false;
+    ALL_MODAL_OVERLAY_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && !el.hidden) {
+        el.hidden = true;
+        el.classList.remove("is-open");
+        closedAny = true;
+      }
+    });
     document.body.style.overflow = "";
+    document.body.classList.remove("modal-open");
+    if (closedAny) {
+      console.info("[modal] Failsafe triggered — all overlays force-closed and scroll restored.");
+    }
+  }
+
+  function wireModalCloseBehaviors(overlay, closeButtonId) {
+    if (!overlay) {
+      console.error(`[modal] Cannot wire close behaviors — overlay element not found (expected for #${closeButtonId}'s modal).`);
+      return;
+    }
+
+    // Defensive: make sure this overlay starts hidden unless explicitly
+    // intended otherwise. Prevents any accidental "open on load" state
+    // caused by stray markup, cached DOM state, or a missing `hidden` attr.
+    if (!overlay.hasAttribute("data-modal-intentionally-open")) {
+      overlay.hidden = true;
+      overlay.classList.remove("is-open");
+    }
+
+    const closeBtn = closeButtonId ? document.getElementById(closeButtonId) : overlay.querySelector(".modal-close");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => closeModal(overlay));
+    } else {
+      console.error(`[modal] Close button #${closeButtonId} not found — X button will not work for this modal.`);
+    }
+
+    // Click outside the modal content closes it.
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) closeModal(overlay);
+    });
   }
 
   function initModals() {
-    // Secret modal
     const secretOverlay = $("#secretModalOverlay");
-    $("#secretHeart").addEventListener("click", () => {
-      openModal(secretOverlay);
-      confettiBurst($("#secretModal"), { count: 36 });
-    });
-    $("#secretModalClose").addEventListener("click", () => closeModal(secretOverlay));
-    secretOverlay.addEventListener("click", (e) => {
-      if (e.target === secretOverlay) closeModal(secretOverlay);
-    });
+    const secretHeartBtn = $("#secretHeart");
 
-    // Reason modal (touch fallback)
+    if (secretHeartBtn && secretOverlay) {
+      secretHeartBtn.addEventListener("click", () => {
+        openModal(secretOverlay);
+        const secretModal = $("#secretModal");
+        if (secretModal) confettiBurst(secretModal, { count: 36 });
+      });
+    } else {
+      console.error("[modal] Secret heart button or its overlay is missing from the DOM.", {
+        secretHeartBtn,
+        secretOverlay,
+      });
+    }
+    wireModalCloseBehaviors(secretOverlay, "secretModalClose");
+
     const reasonOverlay = $("#reasonModalOverlay");
-    $("#reasonModalClose").addEventListener("click", () => closeModal(reasonOverlay));
-    reasonOverlay.addEventListener("click", (e) => {
-      if (e.target === reasonOverlay) closeModal(reasonOverlay);
-    });
+    wireModalCloseBehaviors(reasonOverlay, "reasonModalClose");
 
-    // Escape key closes any open modal
+    // Global Escape failsafe: always closes every open modal, no matter
+    // what else on the page may have broken. This listener is independent
+    // of any specific overlay reference above.
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        if (!secretOverlay.hidden) closeModal(secretOverlay);
-        if (!reasonOverlay.hidden) closeModal(reasonOverlay);
+      if (e.key === "Escape" || e.key === "Esc") {
+        forceCloseAllModals();
       }
     });
   }
@@ -637,16 +733,32 @@
   /* ----------------------------------------------------------------------
      INIT
      ---------------------------------------------------------------------- */
+  // Each init runs in isolation: if one throws (e.g. a missing element on
+  // an unexpected page variant), it's logged and the rest still run. This
+  // guarantees modal wiring and the Escape failsafe always get a chance to
+  // execute even if something earlier in the list is broken.
+  function safeInit(name, fn) {
+    try {
+      fn();
+    } catch (err) {
+      console.error(`[init] "${name}" failed and was skipped:`, err);
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
-    initCustomCursor();
-    initParticles();
-    initHeroSparkles();
-    initFinaleStars();
-    initScrollReveal();
-    initQuiz();
-    initReasonsGrid();
-    initModals();
-    initMiscInteractions();
-    startToastLoop();
+    safeInit("initCustomCursor", initCustomCursor);
+    safeInit("initParticles", initParticles);
+    safeInit("initHeroSparkles", initHeroSparkles);
+    safeInit("initFinaleStars", initFinaleStars);
+    safeInit("initScrollReveal", initScrollReveal);
+    safeInit("initQuiz", initQuiz);
+    safeInit("initReasonsGrid", initReasonsGrid);
+    safeInit("initModals", initModals);
+    safeInit("initMiscInteractions", initMiscInteractions);
+    safeInit("startToastLoop", startToastLoop);
+
+    // Absolute last line of defense: confirm no modal overlay is left in
+    // an open state at the end of initial page load.
+    forceCloseAllModals();
   });
 })();
