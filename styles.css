@@ -357,7 +357,11 @@ body.cursor-ready .custom-cursor {
   margin: 0 auto 40px;
 }
 
-/* Scroll reveal */
+/* Scroll reveal — never goes fully invisible (opacity floor of 0.001 would
+   still be invisible, so instead we rely on JS adding .is-visible quickly;
+   as a CSS-only safety net, content without JS at all still renders because
+   .reveal alone is not display:none and a <noscript> fallback class removes
+   the effect entirely — see .no-js below). */
 .reveal {
   opacity: 0;
   transform: translateY(36px);
@@ -366,6 +370,13 @@ body.cursor-ready .custom-cursor {
 .reveal.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+/* If JavaScript never runs at all (disabled/blocked), this rule on <html>
+   (added only via a <script> at the very top of <head>, removed if JS is
+   active) guarantees .reveal content is still fully visible by default. */
+html.no-js .reveal {
+  opacity: 1;
+  transform: none;
 }
 
 /* ========================================================================

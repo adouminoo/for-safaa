@@ -6,6 +6,9 @@
 (() => {
   "use strict";
 
+  // JS is running — remove the no-js fallback class set in <head>.
+  document.documentElement.classList.remove("no-js");
+
   /* ----------------------------------------------------------------------
      DATA
      ---------------------------------------------------------------------- */
@@ -345,24 +348,46 @@
   /* ----------------------------------------------------------------------
      SCROLL REVEAL
      ---------------------------------------------------------------------- */
-  function initScrollReveal() {
-    const targets = $$(".reveal");
-    if (!("IntersectionObserver" in window) || prefersReducedMotion) {
-      targets.forEach((el) => el.classList.add("is-visible"));
+  // Shared IntersectionObserver instance + a registration function so any
+  // element created later (e.g. the 20 reason cards, which are built by
+  // initReasonsGrid AFTER this runs) can still be hooked into scroll
+  // reveal instead of being silently skipped and stuck at opacity: 0.
+  let revealObserver = null;
+  let revealFallbackMode = false; // true if IntersectionObserver unsupported or reduced motion is on
+
+  function registerReveal(el) {
+    if (!el) return;
+    if (revealFallbackMode) {
+      el.classList.add("is-visible");
       return;
     }
-    const observer = new IntersectionObserver(
+    if (revealObserver) {
+      revealObserver.observe(el);
+    } else {
+      // Observer not ready for some reason — fail safe to visible rather
+      // than risk a permanently invisible element.
+      el.classList.add("is-visible");
+    }
+  }
+
+  function initScrollReveal() {
+    if (!("IntersectionObserver" in window) || prefersReducedMotion) {
+      revealFallbackMode = true;
+      $$(".reveal").forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+    revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
+            revealObserver.unobserve(entry.target);
           }
         });
       },
       { threshold: 0.15 }
     );
-    targets.forEach((el) => observer.observe(el));
+    $$(".reveal").forEach((el) => registerReveal(el));
   }
 
   /* ----------------------------------------------------------------------
@@ -551,7 +576,17 @@
       });
 
       grid.appendChild(card);
+      registerReveal(card);
     });
+
+    // Safety net: if for any reason a reveal element (including these
+    // cards) never gets its is-visible class — observer failure, a card
+    // sitting fully in view with no scroll event to trigger it on some
+    // browsers, etc. — force it visible after a short delay so content
+    // can never be stuck invisible.
+    setTimeout(() => {
+      $$(".reason-card.reveal:not(.is-visible)").forEach((el) => el.classList.add("is-visible"));
+    }, 1200);
   }
 
   function openReasonModal(num, text) {
